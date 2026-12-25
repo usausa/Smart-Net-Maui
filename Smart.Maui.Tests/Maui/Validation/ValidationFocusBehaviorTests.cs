@@ -1,8 +1,11 @@
 namespace Smart.Maui.Validation;
 
+using System.Runtime.CompilerServices;
+
 using Microsoft.Maui.Controls;
 
 using Smart.Maui.Interactivity;
+using Smart.Maui.Messaging;
 using Smart.Mvvm.ViewModels;
 
 using SmartBehavior = Smart.Maui.Behavior;
@@ -13,6 +16,14 @@ public sealed class ValidationFocusBehaviorTests
     {
         var entry = new Entry();
         SmartBehavior.SetKey(entry, key);
+        return entry;
+    }
+
+    private static Entry Track(string key, List<IView> requested)
+    {
+        var entry = Field(key);
+        entry.Handler = new FocusRecorder(requested);
+        HandlerProperties.SetDisconnectPolicy(entry, HandlerDisconnectPolicy.Manual);
         return entry;
     }
 
@@ -191,5 +202,210 @@ public sealed class ValidationFocusBehaviorTests
 
         // Assert
         Assert.Null(target);
+    }
+
+    [Fact]
+    public void FocusesFieldWithErrorWhileLoaded()
+    {
+        // Arrange
+        var dispatcher = TestDispatcher.Install();
+        var request = new ValidationFocusRequest();
+        using var errors = Errors("A");
+        var requested = new List<IView>();
+        var expected = Track("A", requested);
+        var page = new ContentPage { Content = new VerticalStackLayout { Track("B", requested), expected } };
+        page.Behaviors.Add(new ValidationFocusBehavior { Request = request, Target = errors });
+        _ = new Window(page);
+
+        // Act
+        request.FocusRequest();
+        dispatcher.RunPending();
+
+        // Assert
+        Assert.Equal([expected], requested);
+    }
+
+    [Fact]
+    public void IgnoresRequestBeforeLoaded()
+    {
+        // Arrange
+        var dispatcher = TestDispatcher.Install();
+        var request = new ValidationFocusRequest();
+        using var errors = Errors("A");
+        var requested = new List<IView>();
+        var page = new ContentPage { Content = Track("A", requested) };
+        page.Behaviors.Add(new ValidationFocusBehavior { Request = request, Target = errors });
+
+        // Act
+        request.FocusRequest();
+        dispatcher.RunPending();
+
+        // Assert
+        Assert.Empty(requested);
+    }
+
+    [Fact]
+    public void FocusesFieldWithErrorWhenAttachedAfterLoaded()
+    {
+        // Arrange
+        var dispatcher = TestDispatcher.Install();
+        var request = new ValidationFocusRequest();
+        using var errors = Errors("A");
+        var requested = new List<IView>();
+        var expected = Track("A", requested);
+        var page = new ContentPage { Content = expected };
+        _ = new Window(page);
+        page.Behaviors.Add(new ValidationFocusBehavior { Request = request, Target = errors });
+
+        // Act
+        request.FocusRequest();
+        dispatcher.RunPending();
+
+        // Assert
+        Assert.Equal([expected], requested);
+    }
+
+    [Fact]
+    public void IgnoresRequestAfterUnloaded()
+    {
+        // Arrange
+        var dispatcher = TestDispatcher.Install();
+        var request = new ValidationFocusRequest();
+        using var errors = Errors("A");
+        var requested = new List<IView>();
+        var field = Track("A", requested);
+        var page = new ContentPage { Content = field };
+        page.Behaviors.Add(new ValidationFocusBehavior { Request = request, Target = errors });
+        var window = new Window(page);
+        request.FocusRequest();
+        dispatcher.RunPending();
+
+        // Act
+        window.Page = new ContentPage();
+        request.FocusRequest();
+        dispatcher.RunPending();
+
+        // Assert
+        Assert.Equal([field], requested);
+    }
+
+    [Fact]
+    public void FocusesFieldWithErrorAgainWhenReloaded()
+    {
+        // Arrange
+        var dispatcher = TestDispatcher.Install();
+        var request = new ValidationFocusRequest();
+        using var errors = Errors("A");
+        var requested = new List<IView>();
+        var field = Track("A", requested);
+        var page = new ContentPage { Content = field };
+        page.Behaviors.Add(new ValidationFocusBehavior { Request = request, Target = errors });
+        var window = new Window(page);
+        request.FocusRequest();
+        dispatcher.RunPending();
+        window.Page = new ContentPage();
+        request.FocusRequest();
+        dispatcher.RunPending();
+
+        // Act
+        window.Page = page;
+        request.FocusRequest();
+        dispatcher.RunPending();
+
+        // Assert
+        Assert.Equal([field, field], requested);
+    }
+
+    [Fact]
+    public void FollowsRequestChangedWhileLoaded()
+    {
+        // Arrange
+        var dispatcher = TestDispatcher.Install();
+        var first = new ValidationFocusRequest();
+        var second = new ValidationFocusRequest();
+        using var errors = Errors("A");
+        var requested = new List<IView>();
+        var expected = Track("A", requested);
+        var page = new ContentPage { Content = expected };
+        var behavior = new ValidationFocusBehavior { Request = first, Target = errors };
+        page.Behaviors.Add(behavior);
+        _ = new Window(page);
+        behavior.Request = second;
+
+        // Act
+        first.FocusRequest();
+        dispatcher.RunPending();
+        var count = requested.Count;
+        second.FocusRequest();
+        dispatcher.RunPending();
+
+        // Assert
+        Assert.Equal(0, count);
+        Assert.Equal([expected], requested);
+    }
+
+    [Fact]
+    public void ReleasesBehaviorAfterDetached()
+    {
+        // Arrange
+        _ = TestDispatcher.Install();
+        var request = new ValidationFocusRequest();
+        var page = new ContentPage();
+        _ = new Window(page);
+        var reference = AttachAndDetach(page, request);
+
+        // Act
+        Collect();
+
+        // Assert
+        Assert.False(reference.IsAlive);
+        GC.KeepAlive(page);
+        GC.KeepAlive(request);
+    }
+
+    [Fact]
+    public void ReleasesPageAfterUnloaded()
+    {
+        // Arrange
+        var dispatcher = TestDispatcher.Install();
+        var request = new ValidationFocusRequest();
+        var reference = OpenAndClose(dispatcher, request);
+
+        // Act
+        Collect();
+
+        // Assert
+        Assert.False(reference.IsAlive);
+        GC.KeepAlive(request);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference AttachAndDetach(ContentPage page, ValidationFocusRequest request)
+    {
+        var behavior = new ValidationFocusBehavior { Request = request };
+        page.Behaviors.Add(behavior);
+        page.Behaviors.Remove(behavior);
+        return new WeakReference(behavior);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference OpenAndClose(TestDispatcher dispatcher, ValidationFocusRequest request)
+    {
+        var page = new ContentPage();
+        page.Behaviors.Add(new ValidationFocusBehavior { Request = request });
+        var window = new Window(page);
+        request.FocusRequest();
+        dispatcher.RunPending();
+        window.Page = new ContentPage();
+        return new WeakReference(page);
+    }
+
+    private static void Collect()
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
     }
 }

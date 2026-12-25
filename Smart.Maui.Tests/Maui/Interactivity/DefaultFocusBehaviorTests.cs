@@ -1,7 +1,6 @@
 namespace Smart.Maui.Interactivity;
 
 using Microsoft.Maui.Controls;
-using Microsoft.Maui.Handlers;
 
 public sealed class DefaultFocusBehaviorTests
 {
@@ -175,21 +174,5 @@ public sealed class DefaultFocusBehaviorTests
     private sealed class Model(bool isNew)
     {
         public bool IsNew { get; } = isNew;
-    }
-
-    private sealed class FocusRecorder(List<IView> requested)
-        : ViewHandler<IView, object>(ViewMapper, new CommandMapper<IView, FocusRecorder>(ViewCommandMapper)
-        {
-            [nameof(IView.Focus)] = (_, view, args) =>
-            {
-                requested.Add(view);
-                if (args is FocusRequest request)
-                {
-                    request.TrySetResult(true);
-                }
-            }
-        })
-    {
-        protected override object CreatePlatformView() => new();
     }
 }

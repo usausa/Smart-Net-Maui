@@ -16,38 +16,88 @@ public sealed class CollectionControlBehavior : BehaviorBase<VisualElement>
         set => SetValue(ControllerProperty, value);
     }
 
+    private bool subscribed;
+
+    protected override void OnAttachedTo(VisualElement bindable)
+    {
+        base.OnAttachedTo(bindable);
+
+        bindable.Loaded += OnLoaded;
+        bindable.Unloaded += OnUnloaded;
+
+        if (bindable.IsLoaded)
+        {
+            Subscribe();
+        }
+    }
+
     protected override void OnDetachingFrom(VisualElement bindable)
     {
-        var controller = Controller;
-        if (controller is not null)
-        {
-            controller.ScrollRequested -= OnScrollRequested;
-        }
+        Unsubscribe();
+
+        bindable.Loaded -= OnLoaded;
+        bindable.Unloaded -= OnUnloaded;
 
         base.OnDetachingFrom(bindable);
     }
 
-    private static void HandleControllerPropertyChanged(BindableObject bindable, object? oldValue, object? newValue)
+    private void OnLoaded(object? sender, EventArgs e) => Subscribe();
+
+    private void OnUnloaded(object? sender, EventArgs e) => Unsubscribe();
+
+    private void Subscribe()
     {
-        ((CollectionControlBehavior)bindable).OnMessengerPropertyChanged(oldValue as CollectionController, newValue as CollectionController);
+        if (subscribed)
+        {
+            return;
+        }
+
+        subscribed = true;
+        AddRequested(Controller);
     }
 
-    private void OnMessengerPropertyChanged(CollectionController? oldValue, CollectionController? newValue)
+    private void Unsubscribe()
+    {
+        if (!subscribed)
+        {
+            return;
+        }
+
+        subscribed = false;
+        RemoveRequested(Controller);
+    }
+
+    private void AddRequested(CollectionController? controller)
+    {
+        if (controller is not null)
+        {
+            controller.ScrollRequested += OnScrollRequested;
+        }
+    }
+
+    private void RemoveRequested(CollectionController? controller)
+    {
+        if (controller is not null)
+        {
+            controller.ScrollRequested -= OnScrollRequested;
+        }
+    }
+
+    private static void HandleControllerPropertyChanged(BindableObject bindable, object? oldValue, object? newValue)
     {
         if (oldValue == newValue)
         {
             return;
         }
 
-        if (oldValue is not null)
+        var behavior = (CollectionControlBehavior)bindable;
+        if (!behavior.subscribed)
         {
-            oldValue.ScrollRequested -= OnScrollRequested;
+            return;
         }
 
-        if (newValue is not null)
-        {
-            newValue.ScrollRequested += OnScrollRequested;
-        }
+        behavior.RemoveRequested(oldValue as CollectionController);
+        behavior.AddRequested(newValue as CollectionController);
     }
 
     private void OnScrollRequested(object? sender, CollectionScrollEventArgs e)

@@ -30,38 +30,88 @@ public sealed class ValidationFocusBehavior : BehaviorBase<VisualElement>
         set => SetValue(TargetProperty, value);
     }
 
+    private bool subscribed;
+
+    protected override void OnAttachedTo(VisualElement bindable)
+    {
+        base.OnAttachedTo(bindable);
+
+        bindable.Loaded += OnLoaded;
+        bindable.Unloaded += OnUnloaded;
+
+        if (bindable.IsLoaded)
+        {
+            Subscribe();
+        }
+    }
+
     protected override void OnDetachingFrom(VisualElement bindable)
     {
-        var controller = Request;
-        if (controller is not null)
-        {
-            controller.FocusRequested -= OnFocusRequested;
-        }
+        Unsubscribe();
+
+        bindable.Loaded -= OnLoaded;
+        bindable.Unloaded -= OnUnloaded;
 
         base.OnDetachingFrom(bindable);
     }
 
-    private static void HandleRequestPropertyChanged(BindableObject bindable, object? oldValue, object? newValue)
+    private void OnLoaded(object? sender, EventArgs e) => Subscribe();
+
+    private void OnUnloaded(object? sender, EventArgs e) => Unsubscribe();
+
+    private void Subscribe()
     {
-        ((ValidationFocusBehavior)bindable).OnMessengerPropertyChanged(oldValue as ValidationFocusRequest, newValue as ValidationFocusRequest);
+        if (subscribed)
+        {
+            return;
+        }
+
+        subscribed = true;
+        AddRequested(Request);
     }
 
-    private void OnMessengerPropertyChanged(ValidationFocusRequest? oldValue, ValidationFocusRequest? newValue)
+    private void Unsubscribe()
+    {
+        if (!subscribed)
+        {
+            return;
+        }
+
+        subscribed = false;
+        RemoveRequested(Request);
+    }
+
+    private void AddRequested(ValidationFocusRequest? request)
+    {
+        if (request is not null)
+        {
+            request.FocusRequested += OnFocusRequested;
+        }
+    }
+
+    private void RemoveRequested(ValidationFocusRequest? request)
+    {
+        if (request is not null)
+        {
+            request.FocusRequested -= OnFocusRequested;
+        }
+    }
+
+    private static void HandleRequestPropertyChanged(BindableObject bindable, object? oldValue, object? newValue)
     {
         if (oldValue == newValue)
         {
             return;
         }
 
-        if (oldValue is not null)
+        var behavior = (ValidationFocusBehavior)bindable;
+        if (!behavior.subscribed)
         {
-            oldValue.FocusRequested -= OnFocusRequested;
+            return;
         }
 
-        if (newValue is not null)
-        {
-            newValue.FocusRequested += OnFocusRequested;
-        }
+        behavior.RemoveRequested(oldValue as ValidationFocusRequest);
+        behavior.AddRequested(newValue as ValidationFocusRequest);
     }
 
     private void OnFocusRequested(object? sender, EventArgs e)

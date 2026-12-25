@@ -16,41 +16,90 @@ public sealed class FocusControlBehavior : BehaviorBase<VisualElement>
         set => SetValue(ControllerProperty, value);
     }
 
+    private bool subscribed;
+
+    protected override void OnAttachedTo(VisualElement bindable)
+    {
+        base.OnAttachedTo(bindable);
+
+        bindable.Loaded += OnLoaded;
+        bindable.Unloaded += OnUnloaded;
+
+        if (bindable.IsLoaded)
+        {
+            Subscribe();
+        }
+    }
+
     protected override void OnDetachingFrom(VisualElement bindable)
     {
-        var controller = Controller;
+        Unsubscribe();
+
+        bindable.Loaded -= OnLoaded;
+        bindable.Unloaded -= OnUnloaded;
+
+        base.OnDetachingFrom(bindable);
+    }
+
+    private void OnLoaded(object? sender, EventArgs e) => Subscribe();
+
+    private void OnUnloaded(object? sender, EventArgs e) => Unsubscribe();
+
+    private void Subscribe()
+    {
+        if (subscribed)
+        {
+            return;
+        }
+
+        subscribed = true;
+        AddRequested(Controller);
+    }
+
+    private void Unsubscribe()
+    {
+        if (!subscribed)
+        {
+            return;
+        }
+
+        subscribed = false;
+        RemoveRequested(Controller);
+    }
+
+    private void AddRequested(FocusController? controller)
+    {
+        if (controller is not null)
+        {
+            controller.FocusRequested += OnFocusRequested;
+            controller.FindRequested += OnFindRequested;
+        }
+    }
+
+    private void RemoveRequested(FocusController? controller)
+    {
         if (controller is not null)
         {
             controller.FocusRequested -= OnFocusRequested;
             controller.FindRequested -= OnFindRequested;
         }
-
-        base.OnDetachingFrom(bindable);
     }
 
     private static void HandleControllerPropertyChanged(BindableObject bindable, object? oldValue, object? newValue)
-    {
-        ((FocusControlBehavior)bindable).OnMessengerPropertyChanged(oldValue as FocusController, newValue as FocusController);
-    }
-
-    private void OnMessengerPropertyChanged(FocusController? oldValue, FocusController? newValue)
     {
         if (oldValue == newValue)
         {
             return;
         }
 
-        if (oldValue is not null)
+        var behavior = (FocusControlBehavior)bindable;
+        if (!behavior.subscribed)
         {
-            oldValue.FocusRequested -= OnFocusRequested;
-            oldValue.FindRequested -= OnFindRequested;
+            return;
         }
 
-        if (newValue is not null)
-        {
-            newValue.FocusRequested += OnFocusRequested;
-            newValue.FindRequested += OnFindRequested;
-        }
+        behavior.RemoveRequested(oldValue as FocusController);
+        behavior.AddRequested(newValue as FocusController);
     }
 
     private void OnFocusRequested(object? sender, EventArgs<string> e)

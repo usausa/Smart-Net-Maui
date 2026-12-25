@@ -7,11 +7,13 @@ public sealed class BindingContextDisposeBehavior : BehaviorBase<NavigationPage>
         base.OnAttachedTo(bindable);
 
         bindable.Popped += OnPopped;
+        bindable.PoppedToRoot += OnPoppedToRoot;
     }
 
     protected override void OnDetachingFrom(NavigationPage bindable)
     {
         bindable.Popped -= OnPopped;
+        bindable.PoppedToRoot -= OnPoppedToRoot;
 
         base.OnDetachingFrom(bindable);
     }
@@ -19,5 +21,13 @@ public sealed class BindingContextDisposeBehavior : BehaviorBase<NavigationPage>
     private static void OnPopped(object? sender, NavigationEventArgs e)
     {
         (e.Page.BindingContext as IDisposable)?.Dispose();
+    }
+
+    private static void OnPoppedToRoot(object? sender, NavigationEventArgs e)
+    {
+        foreach (var page in ((PoppedToRootEventArgs)e).PoppedPages.Reverse())
+        {
+            (page.BindingContext as IDisposable)?.Dispose();
+        }
     }
 }

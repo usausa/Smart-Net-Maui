@@ -2,7 +2,7 @@ namespace Smart.Maui.Interactivity;
 
 using Smart.Mvvm.Messaging;
 
-public abstract class RequestBehaviorBase<TEventArgs> : ActionBehaviorBase<BindableObject>
+public abstract class RequestBehaviorBase<TEventArgs> : ActionBehaviorBase<VisualElement>
     where TEventArgs : EventArgs
 {
     public static readonly BindableProperty RequestProperty = BindableProperty.Create(
@@ -17,37 +17,88 @@ public abstract class RequestBehaviorBase<TEventArgs> : ActionBehaviorBase<Binda
         set => SetValue(RequestProperty, value);
     }
 
-    protected override void OnDetachingFrom(BindableObject bindable)
+    private bool subscribed;
+
+    protected override void OnAttachedTo(VisualElement bindable)
     {
-        if (Request is not null)
+        base.OnAttachedTo(bindable);
+
+        bindable.Loaded += OnLoaded;
+        bindable.Unloaded += OnUnloaded;
+
+        if (bindable.IsLoaded)
         {
-            Request.Requested -= EventRequestOnRequested;
+            Subscribe();
         }
+    }
+
+    protected override void OnDetachingFrom(VisualElement bindable)
+    {
+        Unsubscribe();
+
+        bindable.Loaded -= OnLoaded;
+        bindable.Unloaded -= OnUnloaded;
 
         base.OnDetachingFrom(bindable);
     }
 
-    private static void HandleRequestPropertyChanged(BindableObject bindable, object? oldValue, object? newValue)
+    private void OnLoaded(object? sender, EventArgs e) => Subscribe();
+
+    private void OnUnloaded(object? sender, EventArgs e) => Unsubscribe();
+
+    private void Subscribe()
     {
-        ((RequestBehaviorBase<TEventArgs>)bindable).OnMessengerPropertyChanged(oldValue as IEventRequest<TEventArgs>, newValue as IEventRequest<TEventArgs>);
+        if (subscribed)
+        {
+            return;
+        }
+
+        subscribed = true;
+        AddRequested(Request);
     }
 
-    private void OnMessengerPropertyChanged(IEventRequest<TEventArgs>? oldValue, IEventRequest<TEventArgs>? newValue)
+    private void Unsubscribe()
+    {
+        if (!subscribed)
+        {
+            return;
+        }
+
+        subscribed = false;
+        RemoveRequested(Request);
+    }
+
+    private void AddRequested(IEventRequest<TEventArgs>? request)
+    {
+        if (request is not null)
+        {
+            request.Requested += EventRequestOnRequested;
+        }
+    }
+
+    private void RemoveRequested(IEventRequest<TEventArgs>? request)
+    {
+        if (request is not null)
+        {
+            request.Requested -= EventRequestOnRequested;
+        }
+    }
+
+    private static void HandleRequestPropertyChanged(BindableObject bindable, object? oldValue, object? newValue)
     {
         if (oldValue == newValue)
         {
             return;
         }
 
-        if (oldValue is not null)
+        var behavior = (RequestBehaviorBase<TEventArgs>)bindable;
+        if (!behavior.subscribed)
         {
-            oldValue.Requested -= EventRequestOnRequested;
+            return;
         }
 
-        if (newValue is not null)
-        {
-            newValue.Requested += EventRequestOnRequested;
-        }
+        behavior.RemoveRequested(oldValue as IEventRequest<TEventArgs>);
+        behavior.AddRequested(newValue as IEventRequest<TEventArgs>);
     }
 
     private void EventRequestOnRequested(object? sender, TEventArgs e)
