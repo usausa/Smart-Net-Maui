@@ -16,6 +16,9 @@ public sealed class SetFocusAction : BindableObject, IAction
     public void Execute(BindableObject associatedObject, object? parameter)
     {
         var element = TargetObject ?? (associatedObject as VisualElement);
-        element?.Focus();
+        if ((element is not null) && !element.Focus())
+        {
+            element.Dispatcher.Dispatch(() => element.Focus());
+        }
     }
 }
