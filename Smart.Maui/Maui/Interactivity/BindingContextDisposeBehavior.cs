@@ -25,9 +25,11 @@ public sealed class BindingContextDisposeBehavior : BehaviorBase<NavigationPage>
 
     private static void OnPoppedToRoot(object? sender, NavigationEventArgs e)
     {
-        foreach (var page in ((PoppedToRootEventArgs)e).PoppedPages.Reverse())
+        var poppedPages = ((PoppedToRootEventArgs)e).PoppedPages;
+        var pages = poppedPages as IReadOnlyList<Page> ?? [.. poppedPages];
+        for (var i = pages.Count - 1; i >= 0; i--)
         {
-            (page.BindingContext as IDisposable)?.Dispose();
+            (pages[i].BindingContext as IDisposable)?.Dispose();
         }
     }
 }

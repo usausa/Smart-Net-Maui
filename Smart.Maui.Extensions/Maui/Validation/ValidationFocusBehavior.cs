@@ -147,9 +147,11 @@ public sealed class ValidationFocusBehavior : BehaviorBase<VisualElement>
 
     private static VisualElement? FindTargetInChildren(IVisualTreeElement parent, ErrorInfo errorInfo)
     {
-        foreach (var child in parent.GetVisualChildren())
+        var children = parent.GetVisualChildren();
+        var count = children.Count;
+        for (var i = 0; i < count; i++)
         {
-            if (child is not VisualElement { IsEnabled: true, IsVisible: true } visual)
+            if (children[i] is not VisualElement { IsEnabled: true, IsVisible: true } visual)
             {
                 continue;
             }

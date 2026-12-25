@@ -129,9 +129,11 @@ public sealed class FocusControlBehavior : BehaviorBase<VisualElement>
 
     private static VisualElement? FindTargetByNameInChildren(IVisualTreeElement parent, string name)
     {
-        foreach (var child in parent.GetVisualChildren())
+        var children = parent.GetVisualChildren();
+        var count = children.Count;
+        for (var i = 0; i < count; i++)
         {
-            if (child is not VisualElement { IsEnabled: true, IsVisible: true } visual)
+            if (children[i] is not VisualElement { IsEnabled: true, IsVisible: true } visual)
             {
                 continue;
             }
@@ -174,9 +176,11 @@ public sealed class FocusControlBehavior : BehaviorBase<VisualElement>
 
     private static string? FindFocusedInChildren(IVisualTreeElement parent)
     {
-        foreach (var child in parent.GetVisualChildren())
+        var children = parent.GetVisualChildren();
+        var count = children.Count;
+        for (var i = 0; i < count; i++)
         {
-            if (child is not VisualElement { IsEnabled: true, IsVisible: true } visual)
+            if (children[i] is not VisualElement { IsEnabled: true, IsVisible: true } visual)
             {
                 continue;
             }

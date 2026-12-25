@@ -154,6 +154,33 @@ public sealed class FocusControlBehaviorTests
     }
 
     [Fact]
+    public void SearchesFieldsWithoutAllocation()
+    {
+        // Arrange
+        var layout = new VerticalStackLayout();
+        for (var i = 0; i < 100; i++)
+        {
+            layout.Add(new Border { Content = Field("A") });
+        }
+
+        var root = new ContentView { Content = layout };
+        for (var i = 0; i < 10; i++)
+        {
+            FocusControlBehavior.FindTargetByName(root, "B");
+            FocusControlBehavior.FindFocused(root);
+        }
+
+        // Act
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        FocusControlBehavior.FindTargetByName(root, "B");
+        FocusControlBehavior.FindFocused(root);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        // Assert
+        Assert.InRange(allocated, 0, 99);
+    }
+
+    [Fact]
     public void FocusesRequestedFieldWhileLoaded()
     {
         // Arrange

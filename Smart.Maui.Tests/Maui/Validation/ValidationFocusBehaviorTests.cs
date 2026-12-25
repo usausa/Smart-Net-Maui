@@ -205,6 +205,32 @@ public sealed class ValidationFocusBehaviorTests
     }
 
     [Fact]
+    public void SearchesFieldsWithoutAllocation()
+    {
+        // Arrange
+        var layout = new VerticalStackLayout();
+        for (var i = 0; i < 100; i++)
+        {
+            layout.Add(new Border { Content = Field("B") });
+        }
+
+        var root = new ContentView { Content = layout };
+        using var errors = Errors("A");
+        for (var i = 0; i < 10; i++)
+        {
+            ValidationFocusBehavior.FindTarget(root, errors);
+        }
+
+        // Act
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        ValidationFocusBehavior.FindTarget(root, errors);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        // Assert
+        Assert.InRange(allocated, 0, 99);
+    }
+
+    [Fact]
     public void FocusesFieldWithErrorWhileLoaded()
     {
         // Arrange

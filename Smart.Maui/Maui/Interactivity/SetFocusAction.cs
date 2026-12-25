@@ -18,7 +18,10 @@ public sealed class SetFocusAction : BindableObject, IAction
         var element = TargetObject ?? (associatedObject as VisualElement);
         if ((element is not null) && !element.Focus())
         {
-            element.Dispatcher.Dispatch(() => element.Focus());
+            PostFocus(element);
         }
     }
+
+    private static void PostFocus(VisualElement element) =>
+        element.Dispatcher.Dispatch(() => element.Focus());
 }
