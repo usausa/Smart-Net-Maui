@@ -21,9 +21,7 @@ public sealed class ParallelAnimation : AnimationBase
         var tasks = new List<Task>(Animations.Count);
         foreach (var animation in Animations)
         {
-            animation.Target ??= target;
-
-            tasks.Add(animation.Begin());
+            tasks.Add(animation.Begin(animation.Target ?? target));
         }
 
         return Task.WhenAll(tasks);

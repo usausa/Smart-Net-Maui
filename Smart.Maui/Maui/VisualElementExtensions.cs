@@ -8,39 +8,27 @@ public static class VisualElementExtensions
 
     public static bool IsEnabledInTree(this VisualElement element)
     {
-        do
+        for (Element? current = element; current is not null; current = current.Parent)
         {
-            if (!element.IsEnabled)
+            if ((current is VisualElement visual) && !visual.IsEnabled)
             {
                 return false;
             }
-
-            if (element.Parent is not VisualElement visualElement)
-            {
-                return false;
-            }
-
-            element = visualElement;
         }
-        while (true);
+
+        return true;
     }
 
     public static bool IsVisibleInTree(this VisualElement element)
     {
-        do
+        for (Element? current = element; current is not null; current = current.Parent)
         {
-            if (!element.IsVisible)
+            if ((current is VisualElement visual) && !visual.IsVisible)
             {
                 return false;
             }
-
-            if (element.Parent is not VisualElement visualElement)
-            {
-                return false;
-            }
-
-            element = visualElement;
         }
-        while (true);
+
+        return true;
     }
 }

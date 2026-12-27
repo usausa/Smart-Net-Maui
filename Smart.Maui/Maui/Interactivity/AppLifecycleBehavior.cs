@@ -1,5 +1,7 @@
 namespace Smart.Maui.Interactivity;
 
+using System.ComponentModel;
+
 using Smart.Maui;
 
 public sealed class AppLifecycleBehavior : BehaviorBase<Page>
@@ -12,21 +14,18 @@ public sealed class AppLifecycleBehavior : BehaviorBase<Page>
     {
         base.OnAttachedTo(bindable);
 
-        bindable.ParentChanged += BindableOnParentChanged;
+        bindable.PropertyChanged += BindableOnPropertyChanged;
 
         page = bindable;
 
-        if (page?.Parent is Window w)
-        {
-            AttachEvent(w);
-        }
+        AttachEvent(page.Window);
     }
 
     protected override void OnDetachingFrom(Page bindable)
     {
         if (page is not null)
         {
-            page.ParentChanged -= BindableOnParentChanged;
+            page.PropertyChanged -= BindableOnPropertyChanged;
         }
 
         page = null;
@@ -36,12 +35,12 @@ public sealed class AppLifecycleBehavior : BehaviorBase<Page>
         base.OnDetachingFrom(bindable);
     }
 
-    private void BindableOnParentChanged(object? sender, EventArgs e)
+    private void BindableOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        DetachEvent();
-        if (page?.Parent is Window w)
+        if (e.PropertyName == nameof(Page.Window))
         {
-            AttachEvent(w);
+            DetachEvent();
+            AttachEvent(page?.Window);
         }
     }
 

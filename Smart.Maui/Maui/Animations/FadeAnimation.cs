@@ -12,8 +12,7 @@ public sealed class FadeToAnimation : AnimationBase
         nameof(Opacity),
         typeof(double),
         typeof(FadeToAnimation),
-        0.0d,
-        BindingMode.TwoWay);
+        0.0d);
 
     public double Opacity
     {
@@ -33,8 +32,7 @@ public sealed class FadeInAnimation : AnimationBase
         nameof(Direction),
         typeof(FadeDirection),
         typeof(FadeInAnimation),
-        FadeDirection.Up,
-        BindingMode.TwoWay);
+        FadeDirection.Up);
 
     public FadeDirection Direction
     {
@@ -42,28 +40,14 @@ public sealed class FadeInAnimation : AnimationBase
         set => SetValue(DirectionProperty, value);
     }
 
-    protected override async Task BeginAnimation(VisualElement target)
+    public FadeInAnimation()
     {
-        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        await target.Dispatcher.DispatchAsync(() =>
-            target.Animate("FadeIn", FadeIn(), 16, Duration, finished: (_, _) => tcs.TrySetResult())).ConfigureAwait(false);
-        await tcs.Task.ConfigureAwait(false);
+        Easing = Easing.CubicOut;
     }
 
-    private Animation FadeIn()
+    protected override Task BeginAnimation(VisualElement target)
     {
-        var animation = new Animation();
-        animation.WithConcurrent(
-            x => Target!.Opacity = x,
-            0,
-            1,
-            Easing.CubicOut);
-        animation.WithConcurrent(
-            x => Target!.TranslationY = x,
-            Target!.TranslationY + ((Direction == FadeDirection.Up) ? 50 : -50),
-            Target!.TranslationY,
-            Easing.CubicOut);
-        return animation;
+        return FadeHelper.Begin(target, 0, 1, (Direction == FadeDirection.Up) ? 50 : -50, 0, Duration, Easing);
     }
 }
 
@@ -73,8 +57,7 @@ public sealed class FadeOutAnimation : AnimationBase
         nameof(Direction),
         typeof(FadeDirection),
         typeof(FadeOutAnimation),
-        FadeDirection.Up,
-        BindingMode.TwoWay);
+        FadeDirection.Up);
 
     public FadeDirection Direction
     {
@@ -82,25 +65,38 @@ public sealed class FadeOutAnimation : AnimationBase
         set => SetValue(DirectionProperty, value);
     }
 
-    protected override async Task BeginAnimation(VisualElement target)
+    public FadeOutAnimation()
+    {
+        Easing = Easing.CubicIn;
+    }
+
+    protected override Task BeginAnimation(VisualElement target)
+    {
+        return FadeHelper.Begin(target, 1, 0, 0, (Direction == FadeDirection.Up) ? 50 : -50, Duration, Easing);
+    }
+}
+
+internal static class FadeHelper
+{
+    private const string AnimationName = "Fade";
+
+    public static async Task Begin(VisualElement target, double fromOpacity, double toOpacity, double fromOffset, double toOffset, uint duration, Easing easing)
     {
         var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         await target.Dispatcher.DispatchAsync(() =>
-            target.Animate("FadeOut", FadeOut(), 16, Duration, finished: (_, _) => tcs.TrySetResult())).ConfigureAwait(false);
-        await tcs.Task.ConfigureAwait(false);
-    }
+        {
+            target.AbortAnimation(AnimationName);
 
-    private Animation FadeOut()
-    {
-        var animation = new Animation();
-        animation.WithConcurrent(
-            x => Target!.Opacity = x,
-            1,
-            0);
-        animation.WithConcurrent(
-            x => Target!.TranslationY = x,
-            Target!.TranslationY,
-            Target!.TranslationY + ((Direction == FadeDirection.Up) ? 50 : -50));
-        return animation;
+            var translationY = target.TranslationY;
+            var animation = new Animation();
+            animation.WithConcurrent(x => target.Opacity = x, fromOpacity, toOpacity, easing);
+            animation.WithConcurrent(x => target.TranslationY = x, translationY + fromOffset, translationY + toOffset, easing);
+            target.Animate(AnimationName, animation, 16, duration, finished: (_, _) =>
+            {
+                target.TranslationY = translationY;
+                tcs.TrySetResult();
+            });
+        }).ConfigureAwait(false);
+        await tcs.Task.ConfigureAwait(false);
     }
 }

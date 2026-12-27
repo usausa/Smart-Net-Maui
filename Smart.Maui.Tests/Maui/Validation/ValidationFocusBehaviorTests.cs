@@ -12,6 +12,8 @@ using SmartBehavior = Smart.Maui.Behavior;
 
 public sealed class ValidationFocusBehaviorTests
 {
+    private sealed class TestViewModel : ViewModelBase;
+
     private static Entry Field(string key)
     {
         var entry = new Entry();
@@ -241,6 +243,28 @@ public sealed class ValidationFocusBehaviorTests
         var expected = Track("A", requested);
         var page = new ContentPage { Content = new VerticalStackLayout { Track("B", requested), expected } };
         page.Behaviors.Add(new ValidationFocusBehavior { Request = request, Target = errors });
+        _ = new Window(page);
+
+        // Act
+        request.FocusRequest();
+        dispatcher.RunPending();
+
+        // Assert
+        Assert.Equal([expected], requested);
+    }
+
+    [Fact]
+    public void FocusesFieldWithErrorOfViewModel()
+    {
+        // Arrange
+        var dispatcher = TestDispatcher.Install();
+        var request = new ValidationFocusRequest();
+        using var viewModel = new TestViewModel();
+        viewModel.Errors.AddError("A", "error");
+        var requested = new List<IView>();
+        var expected = Track("A", requested);
+        var page = new ContentPage { BindingContext = viewModel, Content = expected };
+        page.Behaviors.Add(new ValidationFocusBehavior { Request = request });
         _ = new Window(page);
 
         // Act

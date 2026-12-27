@@ -4,7 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Reflection;
 
-using Smart.Linq;
+using Smart.Maui.Internal;
 
 [RequiresUnreferencedCode("Uses GetRuntimeMethods to find method by name; method metadata may be trimmed.")]
 public sealed class CallMethodAction : BindableObject, IAction
@@ -71,7 +71,9 @@ public sealed class CallMethodAction : BindableObject, IAction
 
     private Type? cachedType;
 
-    private Type? cachedParameterType;
+    private Type? cachedArgumentType;
+
+    private bool cachedArgumentSpecified;
 
     private bool cachedHasParameter;
 
@@ -84,19 +86,21 @@ public sealed class CallMethodAction : BindableObject, IAction
             return;
         }
 
-        var methodParameter = MethodParameter;
-        var parameterType = methodParameter?.GetType();
+        var argument = MethodParameter;
+        var argumentSpecified = (argument is not null) || IsSet(MethodParameterProperty);
+        if (!argumentSpecified)
+        {
+            argument = Converter is { } converter ? converter.Convert(parameter, typeof(object), ConverterParameter, CultureInfo.CurrentCulture) : parameter;
+        }
+
+        var argumentType = argument?.GetType();
         if ((cachedInvoker is null) ||
             (cachedType != target.GetType()) ||
             (cachedMethodName != methodName) ||
-            (cachedParameterType != parameterType))
+            (cachedArgumentType != argumentType) ||
+            (cachedArgumentSpecified != argumentSpecified))
         {
-            var methodInfo = target.GetType().GetRuntimeMethods().FirstOrDefault((methodName, methodParameter), static (m, s) =>
-                (m.Name == s.methodName) &&
-                ((m.GetParameters().Length == 0) ||
-                 ((m.GetParameters().Length == 1) &&
-                  ((s.methodParameter is null) ||
-                   m.GetParameters()[0].ParameterType.GetTypeInfo().IsAssignableFrom(s.methodParameter.GetType().GetTypeInfo())))));
+            var methodInfo = MethodHelper.FindMethod(target.GetType(), methodName, argumentType, argumentSpecified);
             if (methodInfo is null)
             {
                 return;
@@ -105,16 +109,13 @@ public sealed class CallMethodAction : BindableObject, IAction
             cachedInvoker = MethodInvoker.Create(methodInfo);
             cachedMethodName = methodName;
             cachedType = target.GetType();
-            cachedParameterType = parameterType;
+            cachedArgumentType = argumentType;
+            cachedArgumentSpecified = argumentSpecified;
             cachedHasParameter = methodInfo.GetParameters().Length > 0;
         }
 
         if (cachedHasParameter)
         {
-            var converter = Converter;
-            var argument = (methodParameter is not null) || IsSet(MethodParameterProperty)
-                ? methodParameter
-                : converter is not null ? converter.Convert(parameter, typeof(object), ConverterParameter, CultureInfo.CurrentCulture) : parameter;
             cachedInvoker.Invoke(target, argument);
         }
         else

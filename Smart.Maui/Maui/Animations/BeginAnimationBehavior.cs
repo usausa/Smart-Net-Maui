@@ -23,9 +23,7 @@ public sealed class BeginAnimationBehavior : BehaviorBase<VisualElement>
 
         if (Animation is not null)
         {
-            Animation.Target ??= AssociatedObject;
-
-            await Animation.Begin().ConfigureAwait(false);
+            await Animation.Begin(Animation.Target ?? bindable).ConfigureAwait(false);
         }
     }
 }

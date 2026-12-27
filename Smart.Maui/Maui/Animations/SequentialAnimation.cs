@@ -20,9 +20,7 @@ public sealed class SequentialAnimation : AnimationBase
     {
         foreach (var animation in Animations)
         {
-            animation.Target ??= target;
-
-            await animation.Begin().ConfigureAwait(true);
+            await animation.Begin(animation.Target ?? target).ConfigureAwait(true);
         }
     }
 }

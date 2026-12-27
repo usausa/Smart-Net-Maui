@@ -6,8 +6,7 @@ public sealed class ScaleToAnimation : AnimationBase
         nameof(Scale),
         typeof(double),
         typeof(ScaleToAnimation),
-        0.0d,
-        BindingMode.TwoWay);
+        0.0d);
 
     public double Scale
     {
@@ -27,8 +26,7 @@ public sealed class RelScaleToAnimation : AnimationBase
         nameof(Scale),
         typeof(double),
         typeof(RelScaleToAnimation),
-        0.0d,
-        BindingMode.TwoWay);
+        0.0d);
 
     public double Scale
     {

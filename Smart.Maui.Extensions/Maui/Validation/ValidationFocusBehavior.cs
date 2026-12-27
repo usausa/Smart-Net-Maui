@@ -2,7 +2,6 @@ namespace Smart.Maui.Validation;
 
 using Smart.Maui.Interactivity;
 using Smart.Maui.Messaging;
-using Smart.Maui.ViewModels;
 using Smart.Mvvm.ViewModels;
 
 public sealed class ValidationFocusBehavior : BehaviorBase<VisualElement>
@@ -124,7 +123,7 @@ public sealed class ValidationFocusBehavior : BehaviorBase<VisualElement>
                 return;
             }
 
-            var errorInfo = Target ?? (BindingContext is ExtendViewModelBase vm ? vm.Errors : null);
+            var errorInfo = Target ?? (BindingContext is ViewModelBase vm ? vm.Errors : null);
             if (errorInfo is null)
             {
                 return;

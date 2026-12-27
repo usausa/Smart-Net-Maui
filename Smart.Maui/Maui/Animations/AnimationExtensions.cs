@@ -9,9 +9,7 @@ public static class AnimationExtensions
 #pragma warning disable CA1031
         try
         {
-            animation.Target = visualElement;
-
-            await animation.Begin().ConfigureAwait(false);
+            await animation.Begin(visualElement).ConfigureAwait(false);
 
             return true;
         }

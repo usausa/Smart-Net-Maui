@@ -6,15 +6,13 @@ public sealed class TranslateToAnimation : AnimationBase
         nameof(TranslateX),
         typeof(double),
         typeof(TranslateToAnimation),
-        0.0d,
-        BindingMode.TwoWay);
+        0.0d);
 
     public static readonly BindableProperty TranslateYProperty = BindableProperty.Create(
         nameof(TranslateY),
         typeof(double),
         typeof(TranslateToAnimation),
-        0.0d,
-        BindingMode.TwoWay);
+        0.0d);
 
     public double TranslateX
     {

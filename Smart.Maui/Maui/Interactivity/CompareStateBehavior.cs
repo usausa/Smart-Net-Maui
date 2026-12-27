@@ -20,19 +20,22 @@ public sealed class CompareStateBehavior : BehaviorBase<VisualElement>
         nameof(Expression),
         typeof(ICompareExpression),
         typeof(CompareStateBehavior),
-        CompareExpressions.Equal);
+        CompareExpressions.Equal,
+        propertyChanged: HandlePropertyChanged);
 
     public static readonly BindableProperty TrueStateProperty = BindableProperty.Create(
         nameof(TrueState),
         typeof(string),
         typeof(CompareStateBehavior),
-        string.Empty);
+        string.Empty,
+        propertyChanged: HandlePropertyChanged);
 
     public static readonly BindableProperty FalseStateProperty = BindableProperty.Create(
         nameof(FalseState),
         typeof(string),
         typeof(CompareStateBehavior),
-        string.Empty);
+        string.Empty,
+        propertyChanged: HandlePropertyChanged);
 
     public object? Binding
     {
@@ -64,6 +67,22 @@ public sealed class CompareStateBehavior : BehaviorBase<VisualElement>
         set => SetValue(FalseStateProperty, value);
     }
 
+    protected override void OnAttachedTo(VisualElement bindable)
+    {
+        base.OnAttachedTo(bindable);
+
+        bindable.Loaded += OnLoaded;
+    }
+
+    protected override void OnDetachingFrom(VisualElement bindable)
+    {
+        bindable.Loaded -= OnLoaded;
+
+        base.OnDetachingFrom(bindable);
+    }
+
+    private void OnLoaded(object? sender, EventArgs e) => UpdateState();
+
     private static void HandlePropertyChanged(BindableObject bindable, object? oldValue, object? newValue)
     {
         if (oldValue == newValue)
@@ -71,10 +90,10 @@ public sealed class CompareStateBehavior : BehaviorBase<VisualElement>
             return;
         }
 
-        ((CompareStateBehavior)bindable).HandlePropertyChanged();
+        ((CompareStateBehavior)bindable).UpdateState();
     }
 
-    private void HandlePropertyChanged()
+    private void UpdateState()
     {
         if (AssociatedObject is null)
         {

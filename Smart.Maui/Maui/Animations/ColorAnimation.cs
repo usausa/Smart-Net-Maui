@@ -6,8 +6,7 @@ public sealed class ColorAnimation : AnimationBase
         nameof(ToColor),
         typeof(Color),
         typeof(ColorAnimation),
-        Colors.Transparent,
-        BindingMode.TwoWay);
+        Colors.Transparent);
 
     public Color ToColor
     {
@@ -17,7 +16,7 @@ public sealed class ColorAnimation : AnimationBase
 
     protected override Task BeginAnimation(VisualElement target)
     {
-        var fromColor = Target!.BackgroundColor;
-        return target.ColorTo(fromColor, ToColor, c => target.BackgroundColor = c, Duration);
+        var fromColor = target.BackgroundColor ?? ToColor.WithAlpha(0);
+        return target.ColorTo(fromColor, ToColor, c => target.BackgroundColor = c, Duration, Easing);
     }
 }

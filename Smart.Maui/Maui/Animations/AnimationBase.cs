@@ -5,30 +5,25 @@ public abstract class AnimationBase : BindableObject
     public static readonly BindableProperty TargetProperty = BindableProperty.Create(
         nameof(Target),
         typeof(VisualElement),
-        typeof(AnimationBase),
-        null,
-        BindingMode.TwoWay);
+        typeof(AnimationBase));
 
     public static readonly BindableProperty DelayProperty = BindableProperty.Create(
         nameof(Delay),
         typeof(int),
         typeof(AnimationBase),
-        0,
-        BindingMode.TwoWay);
+        0);
 
     public static readonly BindableProperty DurationProperty = BindableProperty.Create(
         nameof(Duration),
         typeof(uint),
         typeof(AnimationBase),
-        250u,
-        BindingMode.TwoWay);
+        250u);
 
     public static readonly BindableProperty EasingProperty = BindableProperty.Create(
         nameof(Easing),
         typeof(Easing),
         typeof(AnimationBase),
-        Easing.Linear,
-        BindingMode.TwoWay);
+        Easing.Linear);
 
     public VisualElement? Target
     {
@@ -54,14 +49,10 @@ public abstract class AnimationBase : BindableObject
         set => SetValue(EasingProperty, value);
     }
 
-    public async Task Begin()
-    {
-        var target = Target;
-        if (target is null)
-        {
-            return;
-        }
+    public Task Begin() => Target is null ? Task.CompletedTask : Begin(Target);
 
+    internal async Task Begin(VisualElement target)
+    {
         if (Delay > 0)
         {
             await Task.Delay(Delay).ConfigureAwait(true);

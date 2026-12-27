@@ -10,9 +10,7 @@ public sealed class BeginAnimationTriggerAction : TriggerAction<VisualElement>
     {
         if (Animation is not null)
         {
-            Animation.Target ??= sender;
-
-            await Animation.Begin().ConfigureAwait(false);
+            await Animation.Begin(Animation.Target ?? sender).ConfigureAwait(false);
         }
     }
 }

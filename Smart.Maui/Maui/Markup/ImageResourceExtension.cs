@@ -1,6 +1,8 @@
 namespace Smart.Maui.Markup;
 
-[AcceptEmptyServiceProvider]
+using Microsoft.Maui.Controls.Xaml;
+
+[RequireService([typeof(IRootObjectProvider)])]
 [ContentProperty("Source")]
 public sealed class ImageResourceExtension : IMarkupExtension
 {
@@ -8,6 +10,12 @@ public sealed class ImageResourceExtension : IMarkupExtension
 
     public object? ProvideValue(IServiceProvider serviceProvider)
     {
-        return Source is null ? null : ImageSource.FromResource(Source);
+        if (Source is null)
+        {
+            return null;
+        }
+
+        var root = (serviceProvider.GetService(typeof(IRootObjectProvider)) as IRootObjectProvider)?.RootObject ?? Application.Current;
+        return ImageSource.FromResource(Source, root?.GetType().Assembly);
     }
 }

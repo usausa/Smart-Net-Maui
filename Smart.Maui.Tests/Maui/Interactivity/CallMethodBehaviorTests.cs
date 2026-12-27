@@ -45,6 +45,28 @@ public sealed class CallMethodBehaviorTests
         public void Select(string text) => Received = text;
     }
 
+    private sealed class ParameterlessFirstTarget
+    {
+        public int ParameterlessCount { get; private set; }
+
+        public object? Received { get; private set; }
+
+        public void Select() => ParameterlessCount++;
+
+        public void Select(string text) => Received = text;
+    }
+
+    private sealed class ParameterFirstTarget
+    {
+        public int ParameterlessCount { get; private set; }
+
+        public object? Received { get; private set; }
+
+        public void Select(string text) => Received = text;
+
+        public void Select() => ParameterlessCount++;
+    }
+
     [Fact]
     public void CallsOwnTargetForEachAttachedObject()
     {
@@ -169,6 +191,37 @@ public sealed class CallMethodBehaviorTests
         // Assert
         Assert.Same(argument, first);
         Assert.Equal("text", target.Received);
+    }
+
+    [Fact]
+    public void PassesMethodParameterWhenParameterlessOverloadExists()
+    {
+        // Arrange
+        var button = new Button();
+        var target = new ParameterlessFirstTarget();
+        button.Behaviors.Add(new CallMethodBehavior { EventName = nameof(Button.Clicked), TargetObject = target, MethodName = nameof(ParameterlessFirstTarget.Select), MethodParameter = "text" });
+
+        // Act
+        ((IButtonController)button).SendClicked();
+
+        // Assert
+        Assert.Equal("text", target.Received);
+        Assert.Equal(0, target.ParameterlessCount);
+    }
+
+    [Fact]
+    public void CallsParameterlessOverloadWhenMethodParameterIsNotSet()
+    {
+        // Arrange
+        var button = new Button();
+        var target = new ParameterFirstTarget();
+        button.Behaviors.Add(new CallMethodBehavior { EventName = nameof(Button.Clicked), TargetObject = target, MethodName = nameof(ParameterFirstTarget.Select) });
+
+        // Act
+        ((IButtonController)button).SendClicked();
+
+        // Assert
+        Assert.Equal(1, target.ParameterlessCount);
     }
 
     [Fact]

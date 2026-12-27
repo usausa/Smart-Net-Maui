@@ -6,8 +6,7 @@ public sealed class RotateToAnimation : AnimationBase
         nameof(Rotation),
         typeof(double),
         typeof(RotateToAnimation),
-        0.0d,
-        BindingMode.TwoWay);
+        0.0d);
 
     public double Rotation
     {
@@ -27,8 +26,7 @@ public sealed class RelRotateToAnimation : AnimationBase
         nameof(Rotation),
         typeof(double),
         typeof(RelRotateToAnimation),
-        0.0d,
-        BindingMode.TwoWay);
+        0.0d);
 
     public double Rotation
     {
@@ -48,8 +46,7 @@ public sealed class RotateXToAnimation : AnimationBase
         nameof(Rotation),
         typeof(double),
         typeof(RotateXToAnimation),
-        0.0d,
-        BindingMode.TwoWay);
+        0.0d);
 
     public double Rotation
     {
@@ -69,8 +66,7 @@ public sealed class RotateYToAnimation : AnimationBase
         nameof(Rotation),
         typeof(double),
         typeof(RotateYToAnimation),
-        0.0d,
-        BindingMode.TwoWay);
+        0.0d);
 
     public double Rotation
     {

@@ -8,7 +8,7 @@ public sealed class BeginAnimationAction : BindableObject, IAction
     public static readonly BindableProperty AnimationProperty = BindableProperty.Create(
         nameof(Animation),
         typeof(AnimationBase),
-        typeof(BeginAnimationBehavior));
+        typeof(BeginAnimationAction));
 
     public AnimationBase? Animation
     {
@@ -21,9 +21,7 @@ public sealed class BeginAnimationAction : BindableObject, IAction
     {
         if ((associatedObject is VisualElement visual) && (Animation is not null))
         {
-            Animation.Target ??= visual;
-
-            await Animation.Begin().ConfigureAwait(false);
+            await Animation.Begin(Animation.Target ?? visual).ConfigureAwait(false);
         }
     }
 }
