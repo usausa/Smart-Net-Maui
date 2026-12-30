@@ -13,7 +13,7 @@ public sealed class ColorBlendConverterTests
         var converter = new ColorBlendConverter
         {
             Color = new Color(1f, 0f, 0f), // red
-            Raito = 0d
+            Ratio = 0d
         };
         var source = new Color(0.2f, 0.4f, 0.6f);
 
@@ -32,7 +32,7 @@ public sealed class ColorBlendConverterTests
     {
         // Arrange
         var target = new Color(0.2f, 0.4f, 0.6f);
-        var converter = new ColorBlendConverter { Color = target, Raito = 1d };
+        var converter = new ColorBlendConverter { Color = target, Ratio = 1d };
 
         // Act
         var result = converter.Convert(new Color(1f, 0f, 0f), typeof(Color), null, Culture);
@@ -51,7 +51,7 @@ public sealed class ColorBlendConverterTests
         // Color components are 0..1 floats; blending black and red at 0.5 gives Red = 0.5
         var source = new Color(0f, 0f, 0f);
         var target = new Color(1f, 0f, 0f);
-        var converter = new ColorBlendConverter { Color = target, Raito = 0.5d };
+        var converter = new ColorBlendConverter { Color = target, Ratio = 0.5d };
 
         // Act
         var result = converter.Convert(source, typeof(Color), null, Culture);
@@ -64,11 +64,28 @@ public sealed class ColorBlendConverterTests
         Assert.Equal(1f, color.Alpha);
     }
 
+    [Theory]
+    [InlineData(0d, 0.4f)]
+    [InlineData(0.5d, 0.6f)]
+    [InlineData(1d, 0.8f)]
+    public void BlendIncludesAlpha(double ratio, float alpha)
+    {
+        // Arrange
+        var converter = new ColorBlendConverter { Color = new Color(0f, 0f, 1f, 0.8f), Ratio = ratio };
+
+        // Act
+        var result = converter.Convert(new Color(1f, 0f, 0f, 0.4f), typeof(Color), null, Culture);
+
+        // Assert
+        var color = Assert.IsType<Color>(result);
+        Assert.Equal(alpha, color.Alpha, 0.001f);
+    }
+
     [Fact]
     public void NonColorInputReturnsNull()
     {
         // Arrange
-        var converter = new ColorBlendConverter { Color = Colors.Red, Raito = 0.5d };
+        var converter = new ColorBlendConverter { Color = Colors.Red, Ratio = 0.5d };
 
         // Act
         var result = converter.Convert("not a color", typeof(Color), null, Culture);
@@ -81,7 +98,7 @@ public sealed class ColorBlendConverterTests
     public void ConvertBackThrows()
     {
         // Arrange
-        var converter = new ColorBlendConverter { Color = Colors.Red, Raito = 0.5d };
+        var converter = new ColorBlendConverter { Color = Colors.Red, Ratio = 0.5d };
 
         // Act & Assert
         Assert.Throws<NotSupportedException>(() =>
@@ -89,10 +106,10 @@ public sealed class ColorBlendConverterTests
     }
 
     [Fact]
-    public void InvalidRaitoThrowsArgumentOutOfRange()
+    public void InvalidRatioThrowsArgumentOutOfRange()
     {
         // Act & Assert
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new ColorBlendConverter { Raito = 1.5d });
+            new ColorBlendConverter { Ratio = 1.5d });
     }
 }

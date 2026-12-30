@@ -49,7 +49,7 @@ public sealed class EventActionBehavior : ActionBehaviorBase<BindableObject>
         eventInfo = AssociatedObject?.GetType().GetRuntimeEvent(EventName);
         if (eventInfo is null)
         {
-            throw new ArgumentException(nameof(EventName));
+            throw new ArgumentException($"Event not found. type=[{AssociatedObject?.GetType()}], name=[{eventName}]", nameof(eventName));
         }
 
         handler = OnEventMethod.CreateDelegate(eventInfo.EventHandlerType!, this);

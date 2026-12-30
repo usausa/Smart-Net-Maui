@@ -5,13 +5,13 @@ using System.Globalization;
 #pragma warning disable IDE0032
 public sealed class ColorBlendConverter : IValueConverter
 {
-    private double raito;
+    private double ratio;
 
     public Color Color { get; set; } = Colors.Transparent;
 
-    public double Raito
+    public double Ratio
     {
-        get => raito;
+        get => ratio;
         set
         {
             if ((value < 0d) || (value > 1d))
@@ -19,7 +19,7 @@ public sealed class ColorBlendConverter : IValueConverter
                 throw new ArgumentOutOfRangeException(nameof(value));
             }
 
-            raito = value;
+            ratio = value;
         }
     }
 
@@ -30,11 +30,12 @@ public sealed class ColorBlendConverter : IValueConverter
             return null;
         }
 
-        var ratio = (float)raito;
-        var r = (color.Red * (1f - ratio)) + (Color.Red * ratio);
-        var g = (color.Green * (1f - ratio)) + (Color.Green * ratio);
-        var b = (color.Blue * (1f - ratio)) + (Color.Blue * ratio);
-        return new Color(r, g, b);
+        var amount = (float)ratio;
+        var r = (color.Red * (1f - amount)) + (Color.Red * amount);
+        var g = (color.Green * (1f - amount)) + (Color.Green * amount);
+        var b = (color.Blue * (1f - amount)) + (Color.Blue * amount);
+        var a = (color.Alpha * (1f - amount)) + (Color.Alpha * amount);
+        return new Color(r, g, b, a);
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)

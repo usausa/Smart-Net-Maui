@@ -71,4 +71,17 @@ public sealed class EventActionBehaviorTests
         // Assert
         Assert.Null(exception);
     }
+
+    [Fact]
+    public void ThrowsWhenEventIsNotFound()
+    {
+        // Arrange
+        var button = new Button();
+
+        // Act
+        var exception = Assert.Throws<ArgumentException>(() => button.Behaviors.Add(new EventActionBehavior { EventName = "Unknown" }));
+
+        // Assert
+        Assert.StartsWith("Event not found. type=[Microsoft.Maui.Controls.Button], name=[Unknown]", exception.Message, StringComparison.Ordinal);
+    }
 }

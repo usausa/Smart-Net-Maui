@@ -251,4 +251,17 @@ public sealed class CallMethodBehaviorTests
         // Assert
         Assert.Equal("failed parameter", exception.Message);
     }
+
+    [Fact]
+    public void ThrowsWhenEventIsNotFound()
+    {
+        // Arrange
+        var button = new Button();
+
+        // Act
+        var exception = Assert.Throws<ArgumentException>(() => button.Behaviors.Add(new CallMethodBehavior { EventName = "Unknown" }));
+
+        // Assert
+        Assert.StartsWith("Event not found. type=[Microsoft.Maui.Controls.Button], name=[Unknown]", exception.Message, StringComparison.Ordinal);
+    }
 }

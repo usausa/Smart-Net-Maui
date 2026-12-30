@@ -23,6 +23,14 @@ public sealed class ChangePropertyActionTests
 
         public long Number { get; set; }
 
+        public int Count { get; set; } = 1;
+
+        public int? Limit { get; set; }
+
+        public string? Text { get; set; }
+
+        public Color? Color { get; set; }
+
         public DayOfWeek Day { get; set; }
 
         public string ReadOnly { get; } = "fixed";
@@ -150,6 +158,70 @@ public sealed class ChangePropertyActionTests
 
         // Assert
         Assert.Equal(DayOfWeek.Wednesday, target.Day);
+    }
+
+    [Theory]
+    [InlineData(nameof(PropertyTarget.Count), "10", 10)]
+    [InlineData(nameof(PropertyTarget.Count), 10L, 10)]
+    [InlineData(nameof(PropertyTarget.Limit), "10", 10)]
+    [InlineData(nameof(PropertyTarget.Limit), 10L, 10)]
+    [InlineData(nameof(PropertyTarget.Text), 10, "10")]
+    [InlineData(nameof(PropertyTarget.Day), "Monday", DayOfWeek.Monday)]
+    public void ConvertsParameterToPropertyType(string propertyName, object value, object expected)
+    {
+        // Arrange
+        var target = new PropertyTarget();
+        var action = new ChangePropertyAction
+        {
+            TargetObject = target,
+            PropertyName = propertyName,
+            Parameter = value
+        };
+
+        // Act
+        action.Execute(new TestBindable(), null);
+
+        // Assert
+        Assert.Equal(expected, typeof(PropertyTarget).GetProperty(propertyName)!.GetValue(target));
+    }
+
+    [Fact]
+    public void ConvertsTextToColor()
+    {
+        // Arrange
+        var target = new PropertyTarget();
+        var action = new ChangePropertyAction
+        {
+            TargetObject = target,
+            PropertyName = nameof(PropertyTarget.Color),
+            Parameter = "Red"
+        };
+
+        // Act
+        action.Execute(new TestBindable(), null);
+
+        // Assert
+        Assert.Equal(Colors.Red, target.Color);
+    }
+
+    [Fact]
+    public void ThrowsArgumentExceptionWhenValueIsNotConvertible()
+    {
+        // Arrange
+        var target = new PropertyTarget();
+        var action = new ChangePropertyAction
+        {
+            TargetObject = target,
+            PropertyName = nameof(PropertyTarget.Count),
+            Parameter = "abc"
+        };
+
+        // Act
+        var exception = Record.Exception(() => action.Execute(new TestBindable(), null));
+
+        // Assert
+        Assert.IsType<ArgumentException>(exception);
+        Assert.Equal(1, target.Count);
     }
 
     [Fact]

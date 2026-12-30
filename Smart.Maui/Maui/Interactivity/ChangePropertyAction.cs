@@ -4,6 +4,8 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Reflection;
 
+using Smart.Maui.Expressions;
+
 [RequiresUnreferencedCode("Uses GetRuntimeProperty to find property by name; property metadata may be trimmed.")]
 public sealed class ChangePropertyAction : BindableObject, IAction
 {
@@ -97,6 +99,7 @@ public sealed class ChangePropertyAction : BindableObject, IAction
         var propertyValue = (value is not null) || IsSet(ParameterProperty)
             ? value
             : converter is not null ? converter.Convert(parameter, typeof(object), ConverterParameter, CultureInfo.CurrentCulture) : parameter;
+        propertyValue = ConvertValue(cachedProperty.PropertyType, propertyValue);
         if (cachedSetter is not null)
         {
             cachedSetter.Invoke(target, propertyValue);
@@ -105,5 +108,21 @@ public sealed class ChangePropertyAction : BindableObject, IAction
         {
             cachedProperty.SetValue(target, propertyValue);
         }
+    }
+
+    private static object? ConvertValue(Type propertyType, object? value)
+    {
+        if (value is null)
+        {
+            return null;
+        }
+
+        var type = Nullable.GetUnderlyingType(propertyType) ?? propertyType;
+        if (type.IsInstanceOfType(value) || (type.IsEnum && (value is not string)))
+        {
+            return value;
+        }
+
+        return ConvertHelper.Convert(type, value) ?? value;
     }
 }

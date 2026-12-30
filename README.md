@@ -7,6 +7,8 @@
 * Basic converters.
 * Observable commands.
 * Actions, Behaviors and Triggers.
+* Animations.
+* Validation.
 * Markup extensions.
 * Messenger.
 * Resolver(DI Container) integration.
@@ -16,7 +18,7 @@
 
 | Package | Note  |
 |-|-|
-| [![NuGet](https://img.shields.io/nuget/v/Usa.Smart.Maui.svg)](https://www.nuget.org/packages/Usa.Smart.Maui/) | Core libyrary |
+| [![NuGet](https://img.shields.io/nuget/v/Usa.Smart.Maui.svg)](https://www.nuget.org/packages/Usa.Smart.Maui/) | Core library |
 | [![NuGet](https://img.shields.io/nuget/v/Usa.Smart.Maui.Extensions.svg)](https://www.nuget.org/packages/Usa.Smart.Maui.Extensions/) | Extension helpers |
 
 ## Link

@@ -2,7 +2,7 @@ namespace Smart.Maui.Interactivity;
 
 using Smart.Maui.Messaging;
 
-public sealed class CollectionControlBehavior : BehaviorBase<VisualElement>
+public sealed class CollectionControlBehavior : BehaviorBase<CollectionView>
 {
     public static readonly BindableProperty ControllerProperty = BindableProperty.Create(
         nameof(Controller),
@@ -18,7 +18,7 @@ public sealed class CollectionControlBehavior : BehaviorBase<VisualElement>
 
     private bool subscribed;
 
-    protected override void OnAttachedTo(VisualElement bindable)
+    protected override void OnAttachedTo(CollectionView bindable)
     {
         base.OnAttachedTo(bindable);
 
@@ -31,7 +31,7 @@ public sealed class CollectionControlBehavior : BehaviorBase<VisualElement>
         }
     }
 
-    protected override void OnDetachingFrom(VisualElement bindable)
+    protected override void OnDetachingFrom(CollectionView bindable)
     {
         Unsubscribe();
 
@@ -102,11 +102,6 @@ public sealed class CollectionControlBehavior : BehaviorBase<VisualElement>
 
     private void OnScrollRequested(object? sender, CollectionScrollEventArgs e)
     {
-        if (AssociatedObject is not CollectionView view)
-        {
-            return;
-        }
-
-        view.ScrollTo(e.Index, e.GroupIndex, e.Position, e.Animate);
+        AssociatedObject?.ScrollTo(e.Index, e.GroupIndex, e.Position, e.Animate);
     }
 }

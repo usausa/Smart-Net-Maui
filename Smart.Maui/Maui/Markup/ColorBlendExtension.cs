@@ -7,10 +7,10 @@ public sealed class ColorBlendExtension : IMarkupExtension<ColorBlendConverter>
 {
     public Color Color { get; set; } = Colors.Transparent;
 
-    public double Raito { get; set; }
+    public double Ratio { get; set; }
 
     public ColorBlendConverter ProvideValue(IServiceProvider serviceProvider) =>
-        new() { Color = Color, Raito = Raito };
+        new() { Color = Color, Ratio = Ratio };
 
     object IMarkupExtension.ProvideValue(IServiceProvider serviceProvider) => ProvideValue(serviceProvider);
 }

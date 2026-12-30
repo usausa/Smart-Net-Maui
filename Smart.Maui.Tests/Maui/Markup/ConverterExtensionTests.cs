@@ -152,13 +152,13 @@ public sealed class ConverterExtensionTests
     public void ColorBlendExtensionCreatesConverter()
     {
         // Arrange
-        var ext = new ColorBlendExtension { Color = Colors.Red, Raito = 0.5d };
+        var ext = new ColorBlendExtension { Color = Colors.Red, Ratio = 0.5d };
 
         // Act
         var converter = ext.ProvideValue(NullServiceProvider);
 
         // Assert
         Assert.Equal(Colors.Red, converter.Color);
-        Assert.Equal(0.5d, converter.Raito);
+        Assert.Equal(0.5d, converter.Ratio);
     }
 }
